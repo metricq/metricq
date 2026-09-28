@@ -30,6 +30,66 @@ services:
     networks:
       - metricq-network
 
+  db-hta-s3-dummy:
+    build:
+      context: ../metricq-db-hta-s3
+    image: metricq-db-hta-s3
+    depends_on:
+      metricq-manager:
+        condition: service_started
+      couchdb-setup:
+        condition: service_completed_successfully
+      rustfs-bucket:
+        condition: service_completed_successfully
+    environment:
+      METRICQ_TOKEN: db-hta-s3-dummy
+      METRICQ_SERVER: amqp://admin:admin@rabbitmq-server
+      wait_for_rabbitmq_url: rabbitmq-server:5672
+      WAITFORIT_TIMEOUT: 0
+      METRICQ_S3_BUCKET: metricq
+      METRICQ_S3_PREFIX: db-hta-s3-dummy
+      METRICQ_S3_ENDPOINT: http://rustfs:9000
+      METRICQ_S3_REGION: us-east-1
+      METRICQ_S3_PATH_STYLE: "true"
+      AWS_ACCESS_KEY_ID: metricq
+      AWS_SECRET_ACCESS_KEY: metricqsecret
+    ports:
+      - "127.0.0.1:9092:9090"
+    volumes:
+      - hta-s3-wal:/var/lib/metricq-db-hta-s3
+    restart: unless-stopped
+    networks:
+      - metricq-network
+
+  rustfs:
+    image: rustfs/rustfs@sha256:8cc9801755448b71a786705ce76692c77e14936cccd87cf2fc31842e58f4d1ff
+    environment:
+      RUSTFS_ACCESS_KEY: metricq
+      RUSTFS_SECRET_KEY: metricqsecret
+    ports:
+      - "127.0.0.1:19001:9000"
+    volumes:
+      - rustfs-data:/data
+    restart: unless-stopped
+    networks:
+      - metricq-network
+
+  rustfs-bucket:
+    image: amazon/aws-cli:latest
+    depends_on:
+      - rustfs
+    environment:
+      AWS_ACCESS_KEY_ID: metricq
+      AWS_SECRET_ACCESS_KEY: metricqsecret
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until aws --endpoint-url http://rustfs:9000 s3api head-bucket --bucket metricq 2>/dev/null \
+          || aws --endpoint-url http://rustfs:9000 s3 mb s3://metricq; do sleep 2; done
+    networks:
+      - metricq-network
+
   metricq-wizard-frontend:
     build:
       context: https://github.com/metricq/metricq-wizard-frontend.git
@@ -107,6 +167,8 @@ services:
     image: metricq-couchdb-setup
     depends_on:
       - couchdb-server
+    volumes:
+      - ../metricq-db-hta-s3/docker/db-hta-s3-dummy.json:/config/db-hta-s3-dummy:ro
     networks:
       - metricq-network
 
@@ -124,6 +186,8 @@ services:
       - ./docker/grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
       - ./docker/grafana/provisioning/datasources/metricq.yml:/etc/grafana/provisioning/datasources/metricq.yml:ro
       - ./docker/grafana/provisioning/dashboards/metricq.yml:/etc/grafana/provisioning/dashboards/metricq.yml:ro
+      - ./docker/grafana/provisioning/dashboards/metricq-db-hta-s3.yml:/etc/grafana/provisioning/dashboards/metricq-db-hta-s3.yml:ro
+      - ../metricq-db-hta-s3/grafana:/etc/grafana/metricq-db-hta-s3-dashboards:ro
       - ./docker/grafana/provisioning/alerting/gombinator.yml:/etc/grafana/provisioning/alerting/gombinator.yml:ro
       - ./docker/grafana/dashboards:/etc/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
@@ -254,6 +318,10 @@ networks:
 
 volumes:
   hta-dummy:
+    driver: local
+  hta-s3-wal:
+    driver: local
+  rustfs-data:
     driver: local
   couchdb-data:
     driver: local

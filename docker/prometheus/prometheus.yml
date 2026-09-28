@@ -12,6 +12,11 @@ scrape_configs:
       - targets:
           - node-exporter:9100
 
+  - job_name: metricq-db-hta-s3
+    static_configs:
+      - targets:
+          - db-hta-s3-dummy:9090
+
   - job_name: metricq-gombinator
     static_configs:
       - targets:

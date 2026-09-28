@@ -58,9 +58,18 @@ This will setup:
 - `metricq-rabbitmq-source` providing `metricq.rabbitmq.[...]` performance metrics for the running RabbitMQ server
 - `metricq-source-sysinfo` providing `loalhost.[...]` performance metrics for the docker host
 - `metricq-db-hta` database that stores the metrics
+- `metricq-db-hta-s3` database with a persistent WAL and a local RustFS S3 backend;
+  it stores the same example inputs under the separate `*.hta-s3` metric names
 - `metricq-example-combinator` a combinator that can combine metrics into new metrics
 
 By default, all logins are `admin` / `admin`. Do not use this dockerfile for production use!
+
+The S3 API is available at `http://localhost:19001` (bucket `metricq`,
+credentials `metricq` / `metricqsecret`). The new database exposes Prometheus
+metrics at `http://localhost:9092/metrics`; the existing Prometheus server
+scrapes it and Grafana provisions the **MetricQ HTA database (S3)** dashboard.
+The WAL and RustFS data use separate persistent Docker volumes. The Compose
+file expects the `metricq-db-hta-s3` repository next to this repository.
 
 To run it in the background append `-d`:
 
