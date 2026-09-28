@@ -60,7 +60,8 @@ This will setup:
 - `metricq-db-hta` database that stores the metrics
 - `metricq-db-hta-s3` database with a persistent WAL and a local RustFS S3 backend;
   it stores the same example inputs under the separate `*.hta-s3` metric names
-- `metricq-example-combinator` a combinator that can combine metrics into new metrics
+- `metricq-gombinator` can be enabled separately with the `gombinator` Compose
+  profile when its container image is available
 
 By default, all logins are `admin` / `admin`. Do not use this dockerfile for production use!
 
@@ -70,6 +71,8 @@ metrics at `http://localhost:9092/metrics`; the existing Prometheus server
 scrapes it and Grafana provisions the **MetricQ HTA database (S3)** dashboard.
 The WAL and RustFS data use separate persistent Docker volumes. The Compose
 file expects the `metricq-db-hta-s3` repository next to this repository.
+The optional Gombinator image currently requires registry access; it is not
+pulled by the default startup.
 
 To run it in the background append `-d`:
 

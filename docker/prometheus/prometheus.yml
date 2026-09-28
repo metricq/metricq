@@ -20,7 +20,7 @@ scrape_configs:
   - job_name: metricq-gombinator
     static_configs:
       - targets:
-          - metricq-gombinator:8080
+          - metricq-combinator:8080
 
   - job_name: rabbitmq
     static_configs:

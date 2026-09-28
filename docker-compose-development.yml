@@ -258,6 +258,8 @@ services:
 
   metricq-combinator:
     image: ghcr.io/metricq/metricq-gombinator:edge
+    profiles:
+      - gombinator
     depends_on:
       rabbitmq-server:
         condition: service_started
