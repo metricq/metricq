@@ -222,7 +222,6 @@ services:
       - --path.sysfs=/host/sys
       - --path.rootfs=/rootfs
       - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
-    pid: host
     restart: unless-stopped
     volumes:
       - /proc:/host/proc:ro
