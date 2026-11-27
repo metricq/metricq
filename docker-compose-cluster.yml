@@ -194,12 +194,12 @@ services:
     networks:
       - metricq-network
 
-  metricq-codex:
-    image: ghcr.io/metricq/metricq-codex:edge
+  metricq-webview2:
+    image: ghcr.io/metricq/metricq-webview2:edge
     environment:
       LISTEN_ADDR: ":80"
       METRICQ_SERVER: amqp://admin:admin@rabbitmq-server
-      METRICQ_TOKEN: metricq-codex
+      METRICQ_TOKEN: metricq-webview2
     depends_on:
       - metricq-manager
     ports:
