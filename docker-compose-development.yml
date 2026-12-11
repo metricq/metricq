@@ -239,7 +239,7 @@ services:
     networks:
       - metricq-network
     restart: unless-stopped
-    command: --token sink-websocket amqp://admin:admin@rabbitmq-server
+    command: --token sink-websocket --server amqp://admin:admin@rabbitmq-server
 
   metricq-source-rabbitmq:
     image: ghcr.io/metricq/metricq-source-rabbitmq:edge
