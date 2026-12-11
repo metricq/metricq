@@ -1,0 +1,10 @@
+# Test dependencies for the integration suite that runs against the dev stack.
+#
+# `metricq` is intentionally NOT pinned: this suite should notice when the
+# latest released client no longer talks to the latest manager.  To test a
+# specific client version / branch, install it over this one beforehand, e.g.
+#   pip install "git+https://github.com/metricq/metricq-python@master"
+metricq
+pytest>=8
+pytest-asyncio>=0.24
+aiohttp>=3.9

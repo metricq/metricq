@@ -92,6 +92,12 @@ To stop and remove everything run
 docker-compose -f docker-compose-development.yml down
 ```
 
+### Integration test
+
+`tests/integration/run.sh` brings this stack up in a separate compose project and checks that
+data actually flows through it (source → RabbitMQ → sink / combinator / db-hta → history, plus the
+web frontends). The same test runs every night in GitHub Actions, see [`tests/README.md`](tests/README.md).
+
 ### Connecting to the MetricQ network
 
 You can now connect to the network with `amqp://admin:admin@localhost` as url and `dummy.source` as a metric. Using the examples from [metricq-python](https://github.com/metricq/metricq-python).
