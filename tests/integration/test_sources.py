@@ -78,13 +78,23 @@ SOURCES: dict[str, tuple[str, dict[str, object]]] = {
             "smoke.modbus.sawtooth": CHANGING,
         },
     ),
+    "bacpypes": (
+        "smoke-source-bacpypes",
+        {
+            "smoke.bacpypes.temperature": Constant(21.5),
+            "smoke.bacpypes.counter": CHANGING,
+            "smoke.bacpypes.wave": CHANGING,
+            "smoke.bacpypes.ramp": CHANGING,
+        },
+    ),
+    # The older metricq-source-bacnet, named after the objects of the device.
     "bacnet": (
         "smoke-source-bacnet",
         {
-            "smoke.bacnet.temperature": Constant(21.5),
+            "smoke.bacnet.static-temperature": Constant(21.5),
             "smoke.bacnet.counter": CHANGING,
             "smoke.bacnet.wave": CHANGING,
-            "smoke.bacnet.ramp": CHANGING,
+            "smoke.bacnet.value-ramp": CHANGING,
         },
     ),
     "ipmi": (
