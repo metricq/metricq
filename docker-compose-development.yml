@@ -1,7 +1,14 @@
+# Every image / git build context of a MetricQ component can be replaced from the
+# environment (e.g. to test a branch together with the rest of the stack):
+#
+#   METRICQ_MANAGER_IMAGE=ghcr.io/metricq/metricq-manager:my-branch
+#   METRICQ_CPP_CONTEXT='https://github.com/metricq/metricq-cpp.git#my-branch'
+#
+# See tests/README.md for the full list.
 services:
   metricq-manager:
     hostname: metricq
-    image: ghcr.io/metricq/metricq-manager:edge
+    image: ${METRICQ_MANAGER_IMAGE:-ghcr.io/metricq/metricq-manager:edge}
     command: --couchdb-url http://couchdb-server:5984 --couchdb-user admin --couchdb-password admin amqp://admin:admin@rabbitmq-server/ vhost:/
     restart: unless-stopped
     depends_on:
@@ -13,7 +20,7 @@ services:
 
   db-hta-dummy:
     build:
-      context: https://github.com/metricq/metricq-db-hta.git
+      context: ${METRICQ_DB_HTA_CONTEXT:-https://github.com/metricq/metricq-db-hta.git}
     image: metricq-db-hta
     depends_on:
       - rabbitmq-server
@@ -92,7 +99,7 @@ services:
 
   metricq-wizard-frontend:
     build:
-      context: https://github.com/metricq/metricq-wizard-frontend.git
+      context: ${METRICQ_WIZARD_FRONTEND_CONTEXT:-https://github.com/metricq/metricq-wizard-frontend.git}
       args:
         - api_url=http://localhost:8000/api
         - metricq_websocket_url=ws://localhost:3003/
@@ -105,7 +112,7 @@ services:
       - metricq-network
 
   metricq-wizard-backend:
-    image: ghcr.io/metricq/metricq-wizard-backend:edge
+    image: ${METRICQ_WIZARD_BACKEND_IMAGE:-ghcr.io/metricq/metricq-wizard-backend:edge}
     environment:
       COUCHDB_URL: "http://admin:admin@couchdb-server:5984"
       RABBITMQ_URL: "amqp://admin:admin@rabbitmq-server/"
@@ -121,7 +128,7 @@ services:
 
   metricq-source-dummy:
     build:
-      context: https://github.com/metricq/metricq-cpp.git
+      context: ${METRICQ_CPP_CONTEXT:-https://github.com/metricq/metricq-cpp.git}
     image: metricq-cxx
     depends_on:
       - rabbitmq-server
@@ -231,7 +238,7 @@ services:
       - metricq-network
 
   metricq-sink-websocket:
-    image: ghcr.io/metricq/metricq-sink-websocket:edge
+    image: ${METRICQ_SINK_WEBSOCKET_IMAGE:-ghcr.io/metricq/metricq-sink-websocket:edge}
     depends_on:
       - rabbitmq-server
     ports:
@@ -242,14 +249,14 @@ services:
     command: --token sink-websocket --server amqp://admin:admin@rabbitmq-server
 
   metricq-source-rabbitmq:
-    image: ghcr.io/metricq/metricq-source-rabbitmq:edge
+    image: ${METRICQ_SOURCE_RABBITMQ_IMAGE:-ghcr.io/metricq/metricq-source-rabbitmq:edge}
     networks:
       - metricq-network
     restart: unless-stopped
     command: --token source-rabbitmq --server amqp://admin:admin@rabbitmq-server
 
   metricq-source-sysinfo:
-    image: ghcr.io/metricq/metricq-source-sysinfo:edge
+    image: ${METRICQ_SOURCE_SYSINFO_IMAGE:-ghcr.io/metricq/metricq-source-sysinfo:edge}
     depends_on:
       - rabbitmq-server
     networks:
@@ -261,7 +268,7 @@ services:
     command: --token source-sysinfo amqp://admin:admin@rabbitmq-server
 
   metricq-combinator:
-    image: ghcr.io/metricq/metricq-gombinator:edge
+    image: ${METRICQ_GOMBINATOR_IMAGE:-ghcr.io/metricq/metricq-gombinator:edge}
     profiles:
       - gombinator
     depends_on:
@@ -275,14 +282,14 @@ services:
     command: --token transformer-example-combinator --server amqp://admin:admin@rabbitmq-server --observe 0.0.0.0:8080
 
   metricq-source-snmp:
-    image: ghcr.io/metricq/metricq-source-snmp:edge
+    image: ${METRICQ_SOURCE_SNMP_IMAGE:-ghcr.io/metricq/metricq-source-snmp:edge}
     networks:
       - metricq-network
     restart: unless-stopped
     command: --token source-snmp-example --server amqp://admin:admin@rabbitmq-server
 
   metricq-grafana:
-    image: ghcr.io/metricq/metricq-grafana:edge
+    image: ${METRICQ_GRAFANA_IMAGE:-ghcr.io/metricq/metricq-grafana:edge}
     command: amqp://admin:admin@rabbitmq-server
     depends_on:
       - rabbitmq-server
@@ -293,7 +300,7 @@ services:
       - metricq-network
 
   metricq-webview:
-    image: ghcr.io/metricq/metricq-webview:edge
+    image: ${METRICQ_WEBVIEW_IMAGE:-ghcr.io/metricq/metricq-webview:edge}
     environment:
       METRICQ_BACKEND: http://localhost:4000
     depends_on:
@@ -305,7 +312,7 @@ services:
       - metricq-network
 
   metricq-webview2:
-    image: ghcr.io/metricq/metricq-webview2:edge
+    image: ${METRICQ_WEBVIEW2_IMAGE:-ghcr.io/metricq/metricq-webview2:edge}
     environment:
       LISTEN_ADDR: ":80"
       METRICQ_SERVER: amqp://admin:admin@rabbitmq-server

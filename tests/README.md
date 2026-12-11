@@ -51,6 +51,44 @@ jobs:
       metricq-python: git+https://github.com/metricq/metricq-python@${{ github.sha }}
 ```
 
+### Testing a branch together with the rest of the stack
+
+Every MetricQ component of `docker-compose-development.yml` can be replaced from the
+environment, so a change that spans several repositories can be tested as one:
+
+| Variable                                   | Replaces                                   |
+| ------------------------------------------ | ------------------------------------------ |
+| `METRICQ_MANAGER_IMAGE`, `METRICQ_WIZARD_BACKEND_IMAGE`, `METRICQ_SINK_WEBSOCKET_IMAGE`, `METRICQ_SOURCE_RABBITMQ_IMAGE`, `METRICQ_SOURCE_SYSINFO_IMAGE`, `METRICQ_SOURCE_SNMP_IMAGE`, `METRICQ_GOMBINATOR_IMAGE`, `METRICQ_GRAFANA_IMAGE`, `METRICQ_WEBVIEW_IMAGE`, `METRICQ_WEBVIEW2_IMAGE` | the `ghcr.io/metricq/…:edge` image of that component |
+| `METRICQ_CPP_CONTEXT`, `METRICQ_DB_HTA_CONTEXT`, `METRICQ_WIZARD_FRONTEND_CONTEXT`, `GRAFANA_DATASOURCE_CONTEXT` | the git URL the image is built from; append `#branch` to select a ref |
+
+Locally:
+
+```
+METRICQ_CPP_CONTEXT='https://github.com/metricq/metricq-cpp.git#my-branch' \
+METRICQ_MANAGER_IMAGE=ghcr.io/metricq/metricq-manager:my-branch \
+    tests/integration/run.sh
+```
+
+From a workflow (or `workflow_dispatch`), pass them as `compose-env`, one `VAR=value` per line.
+Only the variables above are accepted. Together with `metricq-python` this lets a pull request
+of any component run the stack with its own state:
+
+```yaml
+jobs:
+  integration:
+    uses: metricq/metricq/.github/workflows/integration.yml@master
+    with:
+      metricq-python: git+https://github.com/metricq/metricq-python@${{ github.sha }}
+      compose-env: |
+        METRICQ_CPP_CONTEXT=https://github.com/metricq/metricq-cpp.git#${{ github.sha }}
+```
+
+Image overrides must be pullable from a registry: the `docker.yml` workflows of the component
+repositories push an image tagged with the branch name on every push (not for pull requests
+from forks). A component that is not built from a branch image yet — e.g. the manager against
+a `metricq-python` branch, which needs `metricq-manager`'s Dockerfile to take the base image as
+a build argument — cannot be overridden this way.
+
 ### Why the old setup kept dying
 
 - GitHub **disables scheduled workflows after 60 days without repository activity**. The

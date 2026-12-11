@@ -25,11 +25,22 @@ on:
           Default: latest release from PyPI.
         default: metricq
         required: false
+      compose-env:
+        description: >-
+          Replace images / build contexts of components in the dev stack, one VAR=value per
+          line, e.g. "METRICQ_MANAGER_IMAGE=ghcr.io/metricq/metricq-manager:my-branch".
+          Only METRICQ_*_IMAGE, METRICQ_*_CONTEXT and GRAFANA_DATASOURCE_CONTEXT are accepted.
+        default: ""
+        required: false
   workflow_call:
     inputs:
       metricq-python:
         type: string
         default: metricq
+        required: false
+      compose-env:
+        type: string
+        default: ""
         required: false
 
 concurrency:
@@ -61,6 +72,23 @@ jobs:
         # Same layout as on a developer machine: ../metricq-db-hta-s3 (build context,
         # database config, Grafana dashboards).  Default branch, like the git-URL contexts.
         run: git clone --depth 1 https://github.com/metricq/metricq-db-hta-s3.git "$GITHUB_WORKSPACE/../metricq-db-hta-s3"
+
+      - name: Apply component overrides
+        # Lets a pull request of e.g. metricq-cpp run the stack with its own branch, see
+        # tests/README.md.  Only known variables are accepted so the input cannot be used to
+        # set arbitrary environment variables for the following steps.
+        if: inputs.compose-env != ''
+        env:
+          COMPOSE_ENV: ${{ inputs.compose-env }}
+        run: |
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            if ! [[ "$line" =~ ^(METRICQ_[A-Z0-9_]+_(IMAGE|CONTEXT)|GRAFANA_DATASOURCE_CONTEXT)=[^[:space:]]+$ ]]; then
+              echo "::error::not an accepted override: $line"
+              exit 1
+            fi
+            echo "$line" >> "$GITHUB_ENV"
+          done <<< "$COMPOSE_ENV"
 
       - uses: actions/setup-python@v5
         with:
@@ -96,8 +124,14 @@ jobs:
 
       - name: Record what was tested
         if: always()
+        env:
+          COMPOSE_ENV: ${{ inputs.compose-env }}
         run: |
           {
+            echo "### Overrides"
+            echo '```'
+            echo "${COMPOSE_ENV:-none (all defaults)}"
+            echo '```'
             echo "### Images in the stack"
             echo '```'
             docker compose images 2>&1 || true
