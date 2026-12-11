@@ -1,0 +1,19 @@
+{
+  "interval": 1,
+  "log_interval": 30,
+  "ipmi_sensors_params": {"-D": "LAN_2_0", "-W": "opensesspriv"},
+  "ipmi_hosts": [
+    {
+      "hosts": "fake-ipmi",
+      "names": "smoke.ipmi",
+      "username": "admin",
+      "password": "metricq",
+      "interval": 1,
+      "sensors": {
+        "cpu.temp": {"name": "CPU Temp", "unit": "C", "description": "Fake CPU temperature (sawtooth 40..59 C)"},
+        "fan1.speed": {"name": "Fan1", "unit": "RPM", "description": "Fake fan speed (constant 3000 RPM)"},
+        "power": {"name": "System Power", "unit": "W", "description": "Fake system power (constant 200 W)"}
+      }
+    }
+  ]
+}

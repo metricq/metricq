@@ -1,0 +1,137 @@
+# Overlay for docker-compose-development.yml: one source per protocol plus a fake device it
+# can read from, used by tests/integration/test_sources.py.
+#
+#   docker compose -f docker-compose-development.yml -f tests/integration/sources/compose.yml up
+#
+# (tests/integration/run.sh and the CI workflow do that for you.)  It is a separate file
+# because it adds seven more containers that nobody needs for ordinary development.
+#
+# All paths are relative to the first -f file, i.e. to the repository root.  The fakes publish
+# no ports; the sources reach them by service name inside metricq-network.  Each source reads
+# its configuration from CouchDB document `config/<token>`, which is created by couchdb-setup
+# from the files in ./config.
+
+x-source: &source
+  networks:
+    - metricq-network
+  restart: unless-stopped
+
+services:
+  couchdb-setup:
+    volumes:
+      - ./tests/integration/sources/config/smoke-snmp.json:/config/smoke-snmp:ro
+      - ./tests/integration/sources/config/smoke-http.json:/config/smoke-http:ro
+      - ./tests/integration/sources/config/smoke-modbus.json:/config/smoke-modbus:ro
+      - ./tests/integration/sources/config/smoke-bacnet.json:/config/smoke-bacnet:ro
+      - ./tests/integration/sources/config/smoke-ipmi.json:/config/smoke-ipmi:ro
+
+  # --- SNMP ------------------------------------------------------------------------------
+  fake-snmp:
+    build:
+      context: ./tests/integration/sources/fake-snmp
+    image: metricq-it-fake-snmp
+    networks:
+      - metricq-network
+    restart: unless-stopped
+
+  smoke-source-snmp:
+    <<: *source
+    image: ghcr.io/metricq/metricq-source-snmp:edge
+    depends_on:
+      fake-snmp:
+        condition: service_started
+      couchdb-setup:
+        condition: service_completed_successfully
+      rabbitmq-server:
+        condition: service_started
+    command: --token smoke-snmp --server amqp://admin:admin@rabbitmq-server
+
+  # --- HTTP ------------------------------------------------------------------------------
+  fake-http:
+    image: python:3.13-slim-trixie
+    command: python -u /app/fake_http.py
+    volumes:
+      - ./tests/integration/sources/fake-http/fake_http.py:/app/fake_http.py:ro
+    networks:
+      - metricq-network
+    restart: unless-stopped
+
+  smoke-source-http:
+    <<: *source
+    image: ghcr.io/metricq/metricq-source-http:edge
+    depends_on:
+      fake-http:
+        condition: service_started
+      couchdb-setup:
+        condition: service_completed_successfully
+      rabbitmq-server:
+        condition: service_started
+    command: --token smoke-http --server amqp://admin:admin@rabbitmq-server
+
+  # --- Modbus ----------------------------------------------------------------------------
+  fake-modbus:
+    image: python:3.13-slim-trixie
+    command: python -u /app/server.py
+    user: "65534:65534"
+    volumes:
+      - ./tests/integration/sources/fake-modbus/fake_modbus_server.py:/app/server.py:ro
+    networks:
+      - metricq-network
+    restart: unless-stopped
+
+  smoke-source-modbus:
+    <<: *source
+    image: ghcr.io/metricq/metricq-source-modbus:edge
+    depends_on:
+      fake-modbus:
+        condition: service_started
+      couchdb-setup:
+        condition: service_completed_successfully
+      rabbitmq-server:
+        condition: service_started
+    command: --token smoke-modbus --server amqp://admin:admin@rabbitmq-server
+
+  # --- BACnet ----------------------------------------------------------------------------
+  # The fake runs with the library of the source image (bacpypes3), so there is nothing to build.
+  fake-bacnet:
+    image: ghcr.io/metricq/metricq-source-bacpypes:edge
+    entrypoint: ["python", "-W", "ignore", "/fake/fake_bacnet.py"]
+    volumes:
+      - ./tests/integration/sources/fake-bacnet:/fake:ro
+    networks:
+      - metricq-network
+    restart: unless-stopped
+
+  smoke-source-bacnet:
+    <<: *source
+    image: ghcr.io/metricq/metricq-source-bacpypes:edge
+    depends_on:
+      # The source resolves the device's name once, when its configuration arrives.
+      fake-bacnet:
+        condition: service_started
+      couchdb-setup:
+        condition: service_completed_successfully
+      rabbitmq-server:
+        condition: service_started
+    command: --token smoke-bacnet --server amqp://admin:admin@rabbitmq-server
+
+  # --- IPMI ------------------------------------------------------------------------------
+  fake-ipmi:
+    build:
+      context: ./tests/integration/sources/fake-ipmi
+    image: metricq-it-fake-ipmi
+    networks:
+      - metricq-network
+    restart: unless-stopped
+
+  smoke-source-ipmi:
+    <<: *source
+    image: ghcr.io/metricq/metricq-source-ipmi:edge
+    depends_on:
+      fake-ipmi:
+        condition: service_started
+      couchdb-setup:
+        condition: service_completed_successfully
+      rabbitmq-server:
+        condition: service_started
+    command: --token smoke-ipmi --server amqp://admin:admin@rabbitmq-server

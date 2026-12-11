@@ -1,0 +1,22 @@
+{
+  "interval": 1,
+  "hosts": [
+    {
+      "hosts": "fake-modbus",
+      "port": 5020,
+      "names": "smoke.modbus",
+      "slave_id": 1,
+      "description": "Fake Modbus device of the integration test",
+      "groups": [
+        {
+          "metrics": {
+            "constant.a": {"address": 100, "description": "constant 42.5", "unit": "W"},
+            "constant.b": {"address": 102, "description": "constant -17.25", "unit": "V"},
+            "counter": {"address": 104, "description": "1000 + seconds since the fake server started", "unit": "s"},
+            "sawtooth": {"address": 106, "description": "(uptime mod 60) / 4", "unit": "A"}
+          }
+        }
+      ]
+    }
+  ]
+}
