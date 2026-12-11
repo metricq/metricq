@@ -32,9 +32,12 @@ services:
       - metricq-network
 
   db-hta-s3-dummy:
-    build:
-      context: ../metricq-db-hta-s3
-    image: metricq-db-hta-s3
+    # Published by metricq-db-hta-s3's CI from its default branch.  The config and dashboards
+    # mounted from ../metricq-db-hta-s3 below still come from the sibling checkout.  To try
+    # local changes:
+    #   docker build -t ghcr.io/metricq/metricq-db-hta-s3:edge ../metricq-db-hta-s3
+    # (and `docker compose up --pull never db-hta-s3-dummy`).
+    image: ghcr.io/metricq/metricq-db-hta-s3:edge
     depends_on:
       metricq-manager:
         condition: service_started
