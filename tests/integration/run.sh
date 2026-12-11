@@ -44,7 +44,11 @@ cleanup() {
 trap cleanup EXIT
 
 if [ "${NO_UP:-0}" != "1" ]; then
-    "${compose[@]}" up --detach --build
+    # --pull always: `up` alone keeps using whatever :edge image is in the local cache, which
+    # may be months old and then tests something nobody runs anymore.  (If this fails with
+    # `denied` for a public ghcr.io/metricq image, your `docker login ghcr.io` has expired:
+    # `docker logout ghcr.io`.)
+    "${compose[@]}" up --detach --build --pull always
 fi
 
 status=0
