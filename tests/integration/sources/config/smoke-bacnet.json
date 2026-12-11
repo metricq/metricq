@@ -1,0 +1,24 @@
+{
+  "bacnetAddress": "0.0.0.0:47808",
+  "bacnetIdentifier": 7,
+  "bacnetName": "MetricQSmokeSource",
+  "interval": 1,
+  "devices": [
+    {
+      "address": "fake-bacnet:47808",
+      "prefix": "smoke.bacnet",
+      "description": "Fake BACnet device of the integration test",
+      "groups": [
+        {
+          "interval": 1,
+          "metrics": {
+            "temperature": {"identifier": "analogInput:1", "description": "constant temperature", "unit": "°C"},
+            "counter": {"identifier": "analogInput:2", "description": "counter, +1 per second", "unit": "1"},
+            "wave": {"identifier": "analogInput:3", "description": "sine wave, period 60 s", "unit": "W"},
+            "ramp": {"identifier": "analogValue:1", "description": "ramp, +0.5 per second", "unit": "1"}
+          }
+        }
+      ]
+    }
+  ]
+}

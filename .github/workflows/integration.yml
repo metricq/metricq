@@ -38,7 +38,8 @@ concurrency:
 
 env:
   COMPOSE_PROJECT_NAME: metricq-it
-  COMPOSE_FILE: docker-compose-development.yml
+  # The dev stack plus one source and one fake device per protocol (tests/integration/sources).
+  COMPOSE_FILE: docker-compose-development.yml:tests/integration/sources/compose.yml
 
 permissions:
   contents: read

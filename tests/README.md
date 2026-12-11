@@ -12,6 +12,34 @@ nothing special-cased for CI — end to end:
 | Go combinator derives a metric (profile `gombinator`)    | `test_combinator_produces_derived_metric` |
 | source → db-hta / db-hta-s3 → history request            | `test_database_stores_and_serves_history` |
 | Wizard, webview(2), Grafana + its MetricQ datasource     | `test_http_…`, `test_grafana_…`           |
+| SNMP / HTTP / Modbus / BACnet / IPMI source reads a device and publishes real values | `test_source_reads_its_device_…` |
+
+## Protocol sources and their fake devices
+
+`tests/integration/sources/compose.yml` is an overlay (`run.sh` and the CI workflow use it, `SOURCES=0`
+leaves it out) that adds one source per protocol and a **fake device** for it. The sources are the
+published `:edge` images, configured through CouchDB like everywhere else; the fakes live next to the overlay:
+
+| Source                  | Fake device                                              | Metrics (`smoke.<protocol>.…`)                      |
+| ----------------------- | -------------------------------------------------------- | --------------------------------------------------- |
+| `metricq-source-snmp`   | snmpsim agent on 161/udp (SNMP v2c)                      | a growing counter and two constants                 |
+| `metricq-source-http`   | small stdlib HTTP server (JSON, basic auth, cookie)      | request counter, wall clock, per login type         |
+| `metricq-source-modbus` | stdlib Modbus/TCP server (float32 registers)             | two constants, a counter, a sawtooth                |
+| `metricq-source-bacpypes` | bacpypes3 BACnet/IP device (unicast, no Who-Is)        | a constant, a counter, a sine wave, a ramp          |
+| `metricq-source-ipmi`   | OpenIPMI `ipmi_sim` BMC (RMCP+, FreeIPMI talks to it)    | CPU temperature sawtooth, fan and power constants   |
+
+`test_sources.py` does not stop at "a datapoint arrived": every metric is either a constant with a
+known value or has to change, and NaN fails. A source that cannot decode what it read publishes
+NaN, so that is the failure to look for.
+
+Things a fake has to respect, found the hard way:
+
+- The sources address the device by name; the fake must exist when the configuration arrives
+  (`depends_on`). The BACnet source resolves the name only once.
+- `metricq-source-snmp` always uses port 161, `metricq-source-http` cannot take a port in the host
+  string (80), `metricq-source-modbus` and BACnet take one.
+- The sources' READMEs lag behind the images (BACnet needs `bacnetIdentifier`/`bacnetName`, HTTP's
+  `insecure` is a JSON boolean). The tests follow the `:edge` images.
 
 The combinator image is not public, so its service sits in the `gombinator` compose profile and
 the test is *skipped* (with that reason) unless you run with `COMPOSE_PROFILES=gombinator`.
@@ -25,6 +53,7 @@ protocol mismatch is one of the things this should catch.
 tests/integration/run.sh            # up --build, test, down -v
 KEEP_STACK=1 tests/integration/run.sh   # keep the stack afterwards
 NO_UP=1 tests/integration/run.sh -k history   # against a stack that is already running
+SOURCES=0 tests/integration/run.sh      # without the protocol sources and their fakes
 ```
 
 It uses its own compose project (`metricq-it`), so your volumes from the normal

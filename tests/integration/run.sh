@@ -16,7 +16,12 @@ cd "$(dirname "$0")/../.."
 
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-metricq-it}"
 LOG_DIR="${LOG_DIR:-integration-logs}"
+# The overlay adds one source per protocol and a fake device for each (tests/integration/sources).
+# SOURCES=0 leaves them out: a lighter stack, and test_sources.py is skipped.
 compose=(docker compose -f docker-compose-development.yml)
+if [ "${SOURCES:-1}" != "0" ]; then
+    compose+=(-f tests/integration/sources/compose.yml)
+fi
 
 if [ -z "${VIRTUAL_ENV:-}" ]; then
     venv=tests/integration/.venv

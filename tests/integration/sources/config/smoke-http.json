@@ -1,0 +1,59 @@
+{
+  "interval": 1,
+  "http_timeout": 2,
+  "retry_delay": 5,
+  "hosts": [
+    {
+      "hosts": "fake-http",
+      "names": "smoke.http",
+      "insecure": true,
+      "login_type": "none",
+      "description": "Fake HTTP endpoint of the integration test",
+      "metrics": {
+        "counter": {
+          "path": "/data.json",
+          "plugin": "json",
+          "plugin_params": {"json_path": "$.counter"},
+          "unit": "1"
+        },
+        "time": {
+          "path": "/data.json",
+          "plugin": "json",
+          "plugin_params": {"json_path": "$.time"},
+          "unit": "s"
+        }
+      }
+    },
+    {
+      "hosts": "fake-http",
+      "names": "smoke.httpbasic",
+      "insecure": true,
+      "login_type": "basic",
+      "user": "smoke",
+      "password": "smokepw",
+      "metrics": {
+        "counter": {
+          "path": "/basic.json",
+          "plugin": "json",
+          "plugin_params": {"json_path": "$.counter"}
+        }
+      }
+    },
+    {
+      "hosts": "fake-http",
+      "names": "smoke.httpcookie",
+      "insecure": true,
+      "login_type": "cookie",
+      "login_path": "/login",
+      "user": "smoke",
+      "password": "smokepw",
+      "metrics": {
+        "counter": {
+          "path": "/cookie.json",
+          "plugin": "json",
+          "plugin_params": {"json_path": "$.counter"}
+        }
+      }
+    }
+  ]
+}
