@@ -122,6 +122,9 @@ services:
       - couchdb-server
     networks:
       - metricq-network
+    # depends_on only waits for the containers to be started, not for RabbitMQ to accept
+    # connections; the backend exits (code 3) if it is faster than the broker.
+    restart: unless-stopped
 
   metricq-source-dummy:
     build:
