@@ -69,8 +69,10 @@ The S3 API is available at `http://localhost:19001` (bucket `metricq`,
 credentials `metricq` / `metricqsecret`). The new database exposes Prometheus
 metrics at `http://localhost:9092/metrics`; the existing Prometheus server
 scrapes it and Grafana provisions the **MetricQ HTA database (S3)** dashboard.
-The WAL and RustFS data use separate persistent Docker volumes. The Compose
-file expects the `metricq-db-hta-s3` repository next to this repository.
+The WAL and RustFS data use separate persistent Docker volumes. The database image is
+`ghcr.io/metricq/metricq-db-hta-s3:edge`, but the Compose file mounts its configuration and
+Grafana dashboards from the `metricq-db-hta-s3` repository, which therefore has to be checked
+out next to this repository.
 The optional Gombinator image currently requires registry access; it is not
 pulled by the default startup.
 

@@ -63,9 +63,10 @@ jobs:
 
 ### Sibling checkouts
 
-The compose file builds `db-hta-s3` from `../metricq-db-hta-s3` and mounts its config and
-dashboards, just like on a developer machine. The workflow clones that repo next to the
-checkout; the CI therefore tests its default branch.
+The compose file uses the published `db-hta-s3` image but mounts its config and dashboards
+from `../metricq-db-hta-s3`, just like on a developer machine. The workflow clones that repo
+next to the checkout; the CI therefore tests its default branch (which is also what the
+`:edge` image is built from).
 
 ### Private images
 

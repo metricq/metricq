@@ -1,9 +1,9 @@
 name: Integration (dev stack)
 
 # Brings up the *actual* docker-compose-development.yml - the :edge images from ghcr.io
-# plus metricq-cpp / metricq-db-hta-s3 / the grafana plugin built from their default
-# branches - and runs tests/integration against it.  If the dev setup rots, this
-# goes red; if it is red on the nightly run, an issue is opened.
+# plus metricq-cpp / the grafana plugin built from their default branches - and runs
+# tests/integration against it.  If the dev setup rots, this goes red; if it is red on
+# the nightly run, an issue is opened.
 
 on:
   schedule:
@@ -39,9 +39,6 @@ concurrency:
 env:
   COMPOSE_PROJECT_NAME: metricq-it
   COMPOSE_FILE: docker-compose-development.yml
-  # The compose file builds db-hta-s3 from the sibling checkout ../metricq-db-hta-s3, i.e. a
-  # build context outside of the project directory; buildx bake asks for permission otherwise.
-  BUILDX_BAKE_ENTITLEMENTS_FS: "0"
 
 permissions:
   contents: read
@@ -58,8 +55,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check out sibling repos the compose file expects next to this one
-        # Same layout as on a developer machine: ../metricq-db-hta-s3 (build context,
-        # database config, Grafana dashboards).  Default branch, like the git-URL contexts.
+        # Same layout as on a developer machine: ../metricq-db-hta-s3 (database config,
+        # Grafana dashboards; the image itself is the :edge one from ghcr.io, built from the
+        # same default branch).
         run: git clone --depth 1 https://github.com/metricq/metricq-db-hta-s3.git "$GITHUB_WORKSPACE/../metricq-db-hta-s3"
 
       - uses: actions/setup-python@v5
@@ -102,7 +100,7 @@ jobs:
             echo '```'
             docker compose images 2>&1 || true
             echo '```'
-            echo "### Default-branch heads of the repos built from source"
+            echo "### Default-branch heads of the repos built from source (and the db-hta-s3 config)"
             echo '```'
             for repo in metricq-cpp metricq-db-hta-s3 grafana-metricq-datasource; do
               printf '%-28s %s\n' "$repo" "$(git ls-remote "https://github.com/metricq/$repo.git" HEAD | cut -c1-12)"
