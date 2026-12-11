@@ -12,9 +12,10 @@ services:
       - metricq-network
 
   db-hta-dummy:
-    build:
-      context: https://github.com/metricq/metricq-db-hta.git
-    image: metricq-db-hta
+    # Published by metricq-db-hta's CI from its default branch.  To try local changes:
+    #   docker build -t ghcr.io/metricq/metricq-db-hta:edge ../metricq-db-hta
+    # (and `docker compose up --pull never db-hta-dummy`).
+    image: ghcr.io/metricq/metricq-db-hta:edge
     depends_on:
       - rabbitmq-server
       - metricq-manager
@@ -258,7 +259,7 @@ services:
     # Not using `network_mode: host` (host network is not available when user
     # namespaces are used by dockerd).  /proc/{stat,meminfo} are not namespaced,
     # so the metrics are still those of the docker host.
-    command: --token source-sysinfo amqp://admin:admin@rabbitmq-server
+    command: --token source-sysinfo --server amqp://admin:admin@rabbitmq-server
 
   metricq-combinator:
     image: ghcr.io/metricq/metricq-gombinator:edge

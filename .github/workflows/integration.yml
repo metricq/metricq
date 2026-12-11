@@ -1,7 +1,7 @@
 name: Integration (dev stack)
 
-# Brings up the *actual* docker-compose-development.yml - latest released images
-# plus metricq-cpp / metricq-db-hta / the grafana plugin built from their default
+# Brings up the *actual* docker-compose-development.yml - the :edge images from ghcr.io
+# plus metricq-cpp / metricq-db-hta-s3 / the grafana plugin built from their default
 # branches - and runs tests/integration against it.  If the dev setup rots, this
 # goes red; if it is red on the nightly run, an issue is opened.
 
@@ -104,7 +104,7 @@ jobs:
             echo '```'
             echo "### Default-branch heads of the repos built from source"
             echo '```'
-            for repo in metricq-cpp metricq-db-hta metricq-db-hta-s3 grafana-metricq-datasource; do
+            for repo in metricq-cpp metricq-db-hta-s3 grafana-metricq-datasource; do
               printf '%-28s %s\n' "$repo" "$(git ls-remote "https://github.com/metricq/$repo.git" HEAD | cut -c1-12)"
             done
             echo '```'

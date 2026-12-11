@@ -20,9 +20,7 @@ services:
       - metricq-network
 
   db-hta-dummy:
-    build:
-      context: https://github.com/metricq/metricq-db-hta.git
-    image: metricq-db-hta
+    image: ghcr.io/metricq/metricq-db-hta:edge
     depends_on:
       - rabbitmq-server-node0
       - metricq-manager
