@@ -174,8 +174,8 @@ services:
 
   grafana-server:
     build:
-      # context: https://github.com/metricq/grafana-metricq-datasource.git#v2
-      context: ../grafana-metricq-datasource
+      # Set GRAFANA_DATASOURCE_CONTEXT=../grafana-metricq-datasource to build from a local checkout.
+      context: ${GRAFANA_DATASOURCE_CONTEXT:-https://github.com/metricq/grafana-metricq-datasource.git#v2}
     image: metricq-grafana-server
     environment:
       GF_SECURITY_ADMIN_USER: admin
@@ -250,10 +250,15 @@ services:
 
   metricq-source-sysinfo:
     image: ghcr.io/metricq/metricq-source-sysinfo:edge
+    depends_on:
+      - rabbitmq-server
+    networks:
+      - metricq-network
     restart: unless-stopped
-    # host network not available when user namespaces are used by dockerd
-    # network_mode: "host"
-    command: --token source-sysinfo amqp://admin:admin@localhost
+    # Not using `network_mode: host` (host network is not available when user
+    # namespaces are used by dockerd).  /proc/{stat,meminfo} are not namespaced,
+    # so the metrics are still those of the docker host.
+    command: --token source-sysinfo amqp://admin:admin@rabbitmq-server
 
   metricq-combinator:
     image: ghcr.io/metricq/metricq-gombinator:edge

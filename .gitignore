@@ -170,3 +170,7 @@ venv.bak/
 pip-selfcheck.json
 
 # End of https://www.gitignore.io/api/c++,cmake,python,virtualenv
+
+# integration test artifacts (tests/integration/run.sh, CI)
+integration-logs/
+integration-results.xml
