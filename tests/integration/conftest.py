@@ -132,6 +132,11 @@ def compose_containers() -> list[dict[str, Any]]:
     ]
 
 
+def service_present(service: str) -> bool:
+    """Whether the compose project has a container of this service (profiles may leave some out)."""
+    return any(c["service"] == service for c in compose_containers())
+
+
 @pytest_asyncio.fixture(scope="session", loop_scope="session", autouse=True)
 async def stack() -> None:
     """Block until the stack is usable; register the tokens of the test clients."""

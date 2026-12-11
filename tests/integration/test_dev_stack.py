@@ -20,10 +20,10 @@ import math
 import metricq
 import pytest
 
-from conftest import AMQP_URL, RABBITMQ_API, basic_auth_header, compose_containers, eventually, http_get
+from conftest import AMQP_URL, RABBITMQ_API, basic_auth_header, compose_containers, eventually, http_get, service_present
 
 # Containers that are *supposed* to be gone once the stack is up.
-ONESHOT_SERVICES = {"couchdb-setup"}
+ONESHOT_SERVICES = {"couchdb-setup", "rustfs-bucket"}
 # Startup is noisy by design (see README): services come up before RabbitMQ / the manager
 # and restart until those are ready.  So the number of restarts means nothing; what matters
 # is that every service eventually *stays* up.  A crash loop never reaches this uptime.
@@ -65,8 +65,10 @@ async def test_manager_serves_metadata_for_registered_sources():
         "metricq-source-rabbitmq": r"^metricq\.rabbitmq\.",
         "metricq-source-sysinfo": r"^localhost\.",
         "metricq-source-snmp": r"^example\.snmp\.",
-        "metricq-combinator": r"^metricq\.rabbitmq\.data\.exchange\.metricq\.publish_in\.rate$",
+        "db-hta-s3-dummy": r"^dummy\.source\.hta-s3$",
     }
+    if service_present("metricq-combinator"):
+        expected["metricq-combinator"] = r"^metricq\.rabbitmq\.data\.exchange\.metricq\.publish_in\.rate$"
 
     async def declared() -> bool:
         missing = []
@@ -115,6 +117,8 @@ async def test_combinator_produces_derived_metric(collect_datapoints):
     published to, so this test creates some history traffic itself; otherwise the
     result would depend on someone having opened Grafana in the meantime.
     """
+    if not service_present("metricq-combinator"):
+        pytest.skip("metricq-combinator is in the `gombinator` compose profile, which is not enabled (COMPOSE_PROFILES=gombinator)")
     metric = "metricq.rabbitmq.data.exchange.metricq.publish_in.rate"
 
     async def generate_history_traffic() -> None:
@@ -146,14 +150,21 @@ async def test_combinator_produces_derived_metric(collect_datapoints):
 
 
 @pytest.mark.slow
-async def test_db_hta_stores_and_serves_history():
-    """source -> db-hta -> HistoryClient.  Exercises the history exchange and the db's config."""
+@pytest.mark.parametrize(
+    "database, metric",
+    [
+        ("db-hta (file based, C++)", "dummy.source"),
+        ("db-hta-s3 (Go, RustFS)", "dummy.source.hta-s3"),
+    ],
+)
+async def test_database_stores_and_serves_history(database, metric):
+    """source -> database -> HistoryClient.  Exercises the history exchange and the db's config."""
 
     async def has_history() -> bool:
         async with metricq.HistoryClient(token="it-history", url=AMQP_URL) as client:
             now = metricq.Timestamp.now()
             response = await client.history_data_request(
-                "dummy.source",
+                metric,
                 start_time=now - metricq.Timedelta.from_s(300),
                 end_time=now,
                 interval_max=metricq.Timedelta.from_s(10),
@@ -161,7 +172,7 @@ async def test_db_hta_stores_and_serves_history():
             )
             return len(response) > 0
 
-    await eventually(has_history, timeout=180, interval=5, what="db-hta to return history for dummy.source")
+    await eventually(has_history, timeout=180, interval=5, what=f"{database} to return history for {metric}")
 
 
 # --------------------------------------------------------------------------- HTTP frontends
@@ -174,7 +185,7 @@ async def test_db_hta_stores_and_serves_history():
         ("wizard backend", "http://127.0.0.1:8000/api/metrics", None),
         ("wizard frontend", "http://127.0.0.1:3000/", "<html"),
         ("webview", "http://127.0.0.1:3002/webview/", "<html"),
-        ("codex", "http://127.0.0.1:3004/", "<html"),
+        ("webview2", "http://127.0.0.1:3004/", "<html"),
         ("metricq-grafana", "http://127.0.0.1:4000/", None),
         ("grafana", "http://127.0.0.1:3001/api/health", '"database": "ok"'),
     ],

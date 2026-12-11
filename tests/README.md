@@ -9,9 +9,12 @@ nothing special-cased for CI — end to end:
 | Do sources register with the manager (CouchDB config)?   | `test_manager_serves_metadata_…`          |
 | C++ source → RabbitMQ → Python sink                      | `test_dummy_source_to_sink`               |
 | Python rabbitmq / sysinfo source → sink                  | `test_rabbitmq_…`, `test_sysinfo_…`       |
-| Go combinator derives a metric                           | `test_combinator_produces_derived_metric` |
-| source → db-hta → history request                        | `test_db_hta_stores_and_serves_history`   |
-| Wizard, webview, codex, Grafana + its MetricQ datasource | `test_http_…`, `test_grafana_…`           |
+| Go combinator derives a metric (profile `gombinator`)    | `test_combinator_produces_derived_metric` |
+| source → db-hta / db-hta-s3 → history request            | `test_database_stores_and_serves_history` |
+| Wizard, webview(2), Grafana + its MetricQ datasource     | `test_http_…`, `test_grafana_…`           |
+
+The combinator image is not public, so its service sits in the `gombinator` compose profile and
+the test is *skipped* (with that reason) unless you run with `COMPOSE_PROFILES=gombinator`.
 
 The tests use the released `metricq` client from PyPI on purpose: a client/manager
 protocol mismatch is one of the things this should catch.
@@ -58,8 +61,19 @@ jobs:
 - Images built `FROM debian:bullseye` stop being installable once Debian archives it.
 - `docker-compose` (v1) and `actions/*@v3` are gone from the runners.
 
-### Needs access to private images
+### Sibling checkouts
 
-`metricq-codex` and `metricq-gombinator` are pulled from `ghcr.io/metricq/…:edge`. If
-those packages are not public, grant this repository read access under the package's
-*Manage Actions access* settings, otherwise the "Pull prebuilt images" step fails with `denied`.
+The compose file builds `db-hta-s3` from `../metricq-db-hta-s3` and mounts its config and
+dashboards, just like on a developer machine. The workflow clones that repo next to the
+checkout; the CI therefore tests its default branch.
+
+### Private images
+
+`ghcr.io/metricq/metricq-gombinator:edge` is not public (hence the compose profile). To also
+run the combinator test in CI, grant this repository read access under the package's
+*Manage Actions access* settings and set `COMPOSE_PROFILES=gombinator` in the workflow;
+otherwise the "Pull prebuilt images" step would fail with `denied`.
+
+> If `docker compose up` says `denied` for a *public* `ghcr.io/metricq/…` image, your local
+> `docker login ghcr.io` has expired – it makes ghcr reject even anonymous-readable images.
+> `docker logout ghcr.io` fixes that.
