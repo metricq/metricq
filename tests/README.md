@@ -25,7 +25,8 @@ published `:edge` images, configured through CouchDB like everywhere else; the f
 | `metricq-source-snmp`   | snmpsim agent on 161/udp (SNMP v2c)                      | a growing counter and two constants                 |
 | `metricq-source-http`   | small stdlib HTTP server (JSON, basic auth, cookie)      | request counter, wall clock, per login type         |
 | `metricq-source-modbus` | stdlib Modbus/TCP server (float32 registers)             | two constants, a counter, a sawtooth                |
-| `metricq-source-bacpypes` | bacpypes3 BACnet/IP device (unicast, no Who-Is)        | a constant, a counter, a sine wave, a ramp          |
+| `metricq-source-bacpypes` | bacpypes3 BACnet/IP device (unicast, no Who-Is)        | a constant, a counter, a sine wave, a ramp (`smoke.bacpypes.…`) |
+| `metricq-source-bacnet` (older, bacpypes 0.18) | the same BACnet device                | the same four, named after the objects (`smoke.bacnet.…`) |
 | `metricq-source-ipmi`   | OpenIPMI `ipmi_sim` BMC (RMCP+, FreeIPMI talks to it)    | CPU temperature sawtooth, fan and power constants   |
 
 `test_sources.py` does not stop at "a datapoint arrived": every metric is either a constant with a
@@ -36,6 +37,10 @@ Things a fake has to respect, found the hard way:
 
 - The sources address the device by name; the fake must exist when the configuration arrives
   (`depends_on`). The BACnet source resolves the name only once.
+- `metricq-source-bacnet` (bacpypes 0.18) takes IP addresses only, no host names, so the BACnet fake and
+  that source get fixed addresses in a network of their own (`bacnet-fixed`, 172.28.250.0/24). Its
+  `devices` keys must be spelled the way bacpypes prints the address, without the port 47808; with the
+  port every result is silently dropped. The device and each object need a `description`.
 - `metricq-source-snmp` always uses port 161, `metricq-source-http` cannot take a port in the host
   string (80), `metricq-source-modbus` and BACnet take one.
 - The sources' READMEs lag behind the images (BACnet needs `bacnetIdentifier`/`bacnetName`, HTTP's

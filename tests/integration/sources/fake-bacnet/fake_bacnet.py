@@ -36,6 +36,7 @@ async def main() -> None:
     device = DeviceObject(
         objectIdentifier=("device", device_id),
         objectName="FakeBacnetDevice",
+        description="fake BACnet device of the integration test",
         vendorIdentifier=999,
         maxApduLengthAccepted=1024,
         segmentationSupported="noSegmentation",
@@ -45,6 +46,7 @@ async def main() -> None:
     static = AnalogInputObject(
         objectIdentifier=("analogInput", 1),
         objectName="static-temperature",
+        description="constant temperature",
         presentValue=21.5,
         statusFlags=[0, 0, 0, 0],
         units="degreesCelsius",
@@ -52,6 +54,7 @@ async def main() -> None:
     counter = AnalogInputObject(
         objectIdentifier=("analogInput", 2),
         objectName="counter",
+        description="counter, +1 per second",
         presentValue=0.0,
         statusFlags=[0, 0, 0, 0],
         units="noUnits",
@@ -59,6 +62,7 @@ async def main() -> None:
     wave = AnalogInputObject(
         objectIdentifier=("analogInput", 3),
         objectName="wave",
+        description="sine wave, period 60 s",
         presentValue=50.0,
         statusFlags=[0, 0, 0, 0],
         units="watts",
@@ -66,6 +70,7 @@ async def main() -> None:
     ramp = AnalogValueObject(
         objectIdentifier=("analogValue", 1),
         objectName="value-ramp",
+        description="ramp, +0.5 per second",
         presentValue=0.0,
         statusFlags=[0, 0, 0, 0],
         units="noUnits",

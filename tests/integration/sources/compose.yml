@@ -16,12 +16,20 @@ x-source: &source
     - metricq-network
   restart: unless-stopped
 
+networks:
+  # Only for the BACnet fake and the old BACnet source (see below).
+  bacnet-fixed:
+    ipam:
+      config:
+        - subnet: 172.28.250.0/24
+
 services:
   couchdb-setup:
     volumes:
       - ./tests/integration/sources/config/smoke-snmp.json:/config/smoke-snmp:ro
       - ./tests/integration/sources/config/smoke-http.json:/config/smoke-http:ro
       - ./tests/integration/sources/config/smoke-modbus.json:/config/smoke-modbus:ro
+      - ./tests/integration/sources/config/smoke-bacpypes.json:/config/smoke-bacpypes:ro
       - ./tests/integration/sources/config/smoke-bacnet.json:/config/smoke-bacnet:ro
       - ./tests/integration/sources/config/smoke-ipmi.json:/config/smoke-ipmi:ro
 
@@ -92,21 +100,45 @@ services:
     command: --token smoke-modbus --server amqp://admin:admin@rabbitmq-server
 
   # --- BACnet ----------------------------------------------------------------------------
-  # The fake runs with the library of the source image (bacpypes3), so there is nothing to build.
+  # Two sources read the same fake device: metricq-source-bacpypes (bacpypes3, current) and the
+  # older metricq-source-bacnet (bacpypes 0.18).  The fake runs with the library of the
+  # bacpypes image (bacpypes3), so there is nothing to build for it.
+  #
+  # The old source cannot resolve host names (bacpypes 0.18 only parses IP addresses), so the
+  # device and that source get fixed addresses in a network of their own; the base network of
+  # the dev stack stays untouched.
   fake-bacnet:
     image: ghcr.io/metricq/metricq-source-bacpypes:edge
     entrypoint: ["python", "-W", "ignore", "/fake/fake_bacnet.py"]
     volumes:
       - ./tests/integration/sources/fake-bacnet:/fake:ro
     networks:
-      - metricq-network
+      metricq-network:
+      bacnet-fixed:
+        ipv4_address: 172.28.250.10
     restart: unless-stopped
 
-  smoke-source-bacnet:
+  smoke-source-bacpypes:
     <<: *source
     image: ghcr.io/metricq/metricq-source-bacpypes:edge
     depends_on:
       # The source resolves the device's name once, when its configuration arrives.
+      fake-bacnet:
+        condition: service_started
+      couchdb-setup:
+        condition: service_completed_successfully
+      rabbitmq-server:
+        condition: service_started
+    command: --token smoke-bacpypes --server amqp://admin:admin@rabbitmq-server
+
+  smoke-source-bacnet:
+    image: ghcr.io/metricq/metricq-source-bacnet:edge
+    networks:
+      metricq-network:
+      bacnet-fixed:
+        ipv4_address: 172.28.250.20
+    restart: unless-stopped
+    depends_on:
       fake-bacnet:
         condition: service_started
       couchdb-setup:
