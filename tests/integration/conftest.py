@@ -152,9 +152,26 @@ async def stack() -> None:
         status = await couchdb_put(f"config/{token}", {})
         assert status in (201, 202, 409), f"could not create config/{token}: HTTP {status}"
 
+    # A client that connects before the manager has declared its exchanges fails half way: its
+    # connection and its exclusive RPC queue `<token>-rpc` already exist, and (with metricq-python
+    # <= 6.0.0) stay open when the failure is raised from `async with`.  Retrying with the same
+    # token then fails forever with `resource_locked`.  So do not even try before the exchanges
+    # exist, and always stop the probe client again.
+    async def exchanges_declared() -> bool:
+        for exchange in ("metricq.broadcast", "metricq.management"):
+            status, _ = await http_get(f"{RABBITMQ_API}/exchanges/%2F/{exchange}")
+            assert status == 200, f"exchange {exchange}: HTTP {status}"
+        return True
+
+    await eventually(exchanges_declared, timeout=STARTUP_TIMEOUT, what="the manager to declare its exchanges")
+
     async def manager_ready() -> bool:
-        async with metricq.Client(token="it-probe", url=AMQP_URL) as client:
+        client = metricq.Client(token="it-probe", url=AMQP_URL)
+        try:
+            await client.connect()
             await client.get_metrics("^metricq\\.", metadata=False, timeout=10)
+        finally:
+            await client.stop(silent=True)
         return True
 
     await eventually(manager_ready, timeout=STARTUP_TIMEOUT, what="metricq-manager to answer RPCs")
